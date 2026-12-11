@@ -1,3 +1,4 @@
+// Aim.hpp
 #pragma once
 // Aimbot and silent aim. Both use the targets Esp::Collect stores each frame (head position + screen position).
 //
@@ -64,8 +65,8 @@ namespace Aim
 			const Esp::Entry& e = kv.second;
 			if (now - e.time > 250 || !e.hasAim) continue;
 			if (Variables::Aim::m_bTeamCheck && e.mate) continue; // aim team check: never target teammates
+			if (Variables::Aim::m_bVisibleCheck && !e.visible) continue; // visible check: skip targets behind walls
 
-			// The slider is in ImGui pixels; the entry is in camera pixels.
 			const float scale = dispH > 1.0f ? e.camH / dispH : 1.0f;
 			const float radius = (float)Variables::Aim::m_iFov * scale;
 
@@ -87,35 +88,31 @@ namespace Aim
 	{
 		DWORD pid = 0;
 		GetWindowThreadProcessId(GetForegroundWindow(), &pid);
-		return pid == GetCurrentProcessId(); // never move the mouse while another window is active
+		return pid == GetCurrentProcessId();
 	}
 
-	// ------------------------------------------------------------------------------------------------
-	// Aimbot
-	// ------------------------------------------------------------------------------------------------
 	inline void StepImpl()
 	{
-		static float pxPerCount = 4.0f;              // learned: screen pixels the view moves per mouse count
-		static float accX = 0.0f, accY = 0.0f;       // fractions of a count that were not sent yet
+		static float pxPerCount = 4.0f;
+		static float accX = 0.0f, accY = 0.0f;
 		static float lastSentX = 0.0f, lastSentY = 0.0f, lastErrX = 0.0f, lastErrY = 0.0f;
 		static bool haveLast = false;
 
 		auto reset = [&]() { haveLast = false; accX = accY = 0.0f; };
 
 		if (!Variables::Aim::m_bAimbot) { reset(); return; }
-		if (Esp::g_menuOpen.load()) { reset(); return; }                    // menu is open
-		if (!AimKeyDown()) { reset(); return; }                              // key not held
+		if (Esp::g_menuOpen.load()) { reset(); return; }
+		if (!AimKeyDown()) { reset(); return; }
 		if (!GameHasFocus()) { reset(); return; }
 
 		Target t;
 		if (!FindTarget(t)) { reset(); return; }
 
-		const float errX = t.aimX - t.camW * 0.5f;   // + : head is to the right of the crosshair
-		const float errY = t.aimY - t.camH * 0.5f;   // + : head is above the crosshair
+		const float errX = t.aimX - t.camW * 0.5f;
+		const float errY = t.aimY - t.camH * 0.5f;
 		const float ySign = kInvertY ? -1.0f : 1.0f;
 		const float smooth = Smooth();
 
-		// Learn how far one mouse count moves the view, from how much the error shrank after the last move.
 		if (haveLast)
 		{
 			if (std::fabs(lastSentX) >= 3.0f)
@@ -131,7 +128,7 @@ namespace Aim
 		}
 
 		float wantX = std::fabs(errX) < kDeadZonePx ? 0.0f : errX * smooth / pxPerCount;
-		float wantY = std::fabs(errY) < kDeadZonePx ? 0.0f : (-errY) * smooth / pxPerCount * ySign; // mouse down = positive
+		float wantY = std::fabs(errY) < kDeadZonePx ? 0.0f : (-errY) * smooth / pxPerCount * ySign;
 
 		accX += wantX;
 		accY += wantY;
@@ -149,16 +146,12 @@ namespace Aim
 			mouse_event(MOUSEEVENTF_MOVE, (DWORD)(int)sx, (DWORD)(int)sy, 0, 0);
 	}
 
-	// Call once per frame, from the game thread (done for my own player in the Player_move_c.Update hook).
 	inline void Step()
 	{
 		try { StepImpl(); }
 		catch (...) {}
 	}
 
-	// ------------------------------------------------------------------------------------------------
-	// Silent aim: redirect the shot ray
-	// ------------------------------------------------------------------------------------------------
 	inline Ray Redirect(void* cam, Vec3 pos, Ray r)
 	{
 		if (!Variables::Aim::m_bSilentAim) return r;
@@ -175,7 +168,6 @@ namespace Aim
 		const float w = (float)api.PixW(cam), h = (float)api.PixH(cam);
 		if (w <= 0.0f || h <= 0.0f) return r;
 
-		// Diagnostics: the first calls while firing show whether the game builds its shots this way.
 		static int diag = 0;
 		if (diag < 6)
 		{
@@ -183,7 +175,6 @@ namespace Aim
 			Logger::Info("SilentAim: ScreenPointToRay while firing, point=({}, {}) screen=({}, {})", pos.x, pos.y, w, h);
 		}
 
-		// Only the crosshair ray, not UI or other rays made with the same camera.
 		if (std::fabs(pos.x - w * 0.5f) > 8.0f || std::fabs(pos.y - h * 0.5f) > 8.0f) return r;
 
 		Target t;

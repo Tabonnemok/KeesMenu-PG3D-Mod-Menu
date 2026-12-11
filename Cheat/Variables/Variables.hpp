@@ -1,3 +1,4 @@
+// Variables.hpp
 #pragma once
 #include <Json.hpp>
 namespace Variables
@@ -73,7 +74,13 @@ namespace Variables
 		extern bool m_bInfiniteAmmo;
 		extern bool m_bInfiniteJetpack;
 		extern bool m_bGodmode;
-		extern bool m_bBigHead;
+		// If these work u know pg3d devs are retarded
+		extern bool m_bSuperSpeed;
+		extern float m_fSuperSpeedMultiplier;
+		extern bool m_bSuperJump;
+		extern float m_fSuperJumpMultiplier;
+		extern bool m_bInfiniteJump;
+		extern float m_fInfiniteJumpForce;
 
 #pragma endregion
 	}
@@ -83,6 +90,9 @@ namespace Variables
 		extern bool m_bLines;
 		extern bool m_bChams;
 		extern bool m_bTeamCheck;
+		extern bool m_bHealth;    // gated off: no current-health field found yet, see Esp.hpp
+		extern bool m_bNames;
+		extern bool m_bSkeleton;
 	}
 	namespace Aim
 	{
@@ -90,6 +100,7 @@ namespace Variables
 		extern bool m_bSilentAim;
 		extern bool m_bDrawFov;
 		extern bool m_bTeamCheck;
+		extern bool m_bVisibleCheck; // risky: see Esp.hpp Physics.Linecast overload note
 		extern int m_iFov;
 		extern int m_iSmooth;   // 1..100, higher = smoother (slower)
 		extern int m_iKey;      // Windows virtual-key code of the aim key

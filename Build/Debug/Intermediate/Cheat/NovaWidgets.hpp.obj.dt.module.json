@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "C:\\Users\\nostr\\OneDrive\\Desktop\\Nova-ReCode-main\\Build\\Debug\\Intermediate\\Cheat\\NovaWidgets.obj",
+            "outputs": [
+                "C:\\Users\\nostr\\OneDrive\\Desktop\\Nova-ReCode-main\\Build\\Debug\\Intermediate\\Cheat\\NovaWidgets.hpp.obj.dt.module.json",
+                "C:\\Users\\nostr\\OneDrive\\Desktop\\Nova-ReCode-main\\Build\\Debug\\Intermediate\\Cheat\\NovaWidgets.hpp.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}

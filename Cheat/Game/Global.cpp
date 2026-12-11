@@ -729,7 +729,7 @@ namespace Global
                         }
 
                         Notifications::Info("Claiming " + std::to_string(alreadyClaimed.size()) + " already done, sending rest...");
-                        WS::SNC(OBF("Making Level " + std::to_string(V_W::m_iSetLevel) + " safe"), Commands::ClaimSafeRewards(alreadyClaimed));
+                        WS::SNC(std::string(OBF("Making Level ")) + std::to_string(V_W::m_iSetLevel) + std::string(OBF(" safe")), Commands::ClaimSafeRewards(alreadyClaimed));
 
                         Notifications::Info("Setting level to " + std::to_string(V_W::m_iSetLevel) + "...", 5000);
                         json snapshot = Commands::SetPlayerLevel(V_W::m_iSetLevel, 0);

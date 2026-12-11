@@ -1,7 +1,9 @@
+// NovaMenu.cpp (DrawImGui)
 #pragma once
 
 #include "NovaWidgets.hpp"
 #include "../Game/Esp.hpp"
+extern "C" void ReleaseStaleTrigger();
 
 void InitializeNovaFonts()
 {
@@ -38,6 +40,16 @@ void Backend::DrawImGui(ID3D11DeviceContext* context, ID3D11RenderTargetView* ta
     GlowTime += dt;
 
     ImGui::ThemeColor = NovaUI::ThemeColor;
+
+    static bool s_fovColorInit = false;
+    if (!s_fovColorInit)
+    {
+        s_fovColorInit = true;
+        Esp::Colors::m_fFov[0] = ThemeColor.x;
+        Esp::Colors::m_fFov[1] = ThemeColor.y;
+        Esp::Colors::m_fFov[2] = ThemeColor.z;
+        Esp::Colors::m_fFov[3] = 0.9f;
+    }
 
     float targetAlpha = Features.OpenMenu ? 1.0f : 0.0f;
     float animSpeed = Features.OpenMenu ? 12.0f : 15.0f;
@@ -198,7 +210,7 @@ void Backend::DrawImGui(ID3D11DeviceContext* context, ID3D11RenderTargetView* ta
                     ImVec2(currentX, topRightMin.y + (topBarH + sepH) * 0.5f), ColSeparator(), S(1.0f));
                 currentX -= S(12.0f);
 
-                const char* verStr = "V1.0";
+                const char* verStr = "V1.3";
                 ImVec2 verSz = GetFont()->CalcTextSizeA(fs, FLT_MAX, 0.0f, verStr);
                 currentX -= verSz.x;
                 dl->AddText(GetFont(), fs, ImVec2(currentX, topRightMin.y + (topBarH - verSz.y) * 0.5f), ColTextDim(), verStr);
@@ -237,6 +249,13 @@ void Backend::DrawImGui(ID3D11DeviceContext* context, ID3D11RenderTargetView* ta
             float panelH = (contentH - panelGap) * 0.5f;
             ImVec2 p1(contentX, contentY), p2(contentX + panelW + panelGap, contentY), p3(contentX, contentY + panelH + panelGap), p4(contentX + panelW + panelGap, contentY + panelH + panelGap);
 
+            auto EspColor = [](const char* label, float* c)
+                {
+                    ImVec4 v(c[0], c[1], c[2], c[3]);
+                    ColorEdit(label, &v);
+                    c[0] = v.x; c[1] = v.y; c[2] = v.z; c[3] = v.w;
+                };
+
             switch (ActiveTab)
             {
             case 0:
@@ -249,7 +268,6 @@ void Backend::DrawImGui(ID3D11DeviceContext* context, ID3D11RenderTargetView* ta
                 BeginChildPanel("##adder_all", ICON_FA_CROWN, "ACCOUNT MAXING", p4, ImVec2(panelW, panelH));
                 EndChildPanel();
                 {
-                    // Grey out the whole content area and show "Coming soon"
                     ImDrawList* fg = ImGui::GetForegroundDrawList();
                     ImVec2 areaMin(contentX, contentY);
                     ImVec2 areaMax(contentX + contentW, contentY + contentH);
@@ -274,14 +292,29 @@ void Backend::DrawImGui(ID3D11DeviceContext* context, ID3D11RenderTargetView* ta
                     Checkbox("Exploding Bullets", &Variables::Gameplay::m_bExplodingBullets);
                     Checkbox("Godmode", &Variables::Gameplay::m_bGodmode);
                     Checkbox("Infinite Ammo", &Variables::Gameplay::m_bInfiniteAmmo);
+                   // Checkbox("Super Speed", &Variables::Gameplay::m_bSuperSpeed);
+                   // Slider("Speed Multiplier", &Variables::Gameplay::m_fSuperSpeedMultiplier, 1.0f, 50.0f);
+                   // Checkbox("Super Jump", &Variables::Gameplay::m_bSuperJump);
+                   // Slider("Jump Multiplier", &Variables::Gameplay::m_fSuperJumpMultiplier, 1.0f, 50.0f);
+                   // Checkbox("Infinite Jump", &Variables::Gameplay::m_bInfiniteJump);
+                   // Slider("Inf Jump Force", &Variables::Gameplay::m_fInfiniteJumpForce, 1.0f, 50.0f);
                 }
                 EndChildPanel();
 
                 BeginChildPanel("##visuals", ICON_FA_EYE, "VISUALS", p2, ImVec2(panelW, panelH));
                 {
-                    Checkbox("ESP", &Variables::Visuals::m_bESP);
+                    Checkbox("Box ESP", &Variables::Visuals::m_bESP);
                     Checkbox("Lines", &Variables::Visuals::m_bLines);
                     Checkbox("Chams", &Variables::Visuals::m_bChams);
+                    Checkbox("Team Check", &Variables::Visuals::m_bTeamCheck);
+                   // Checkbox("Health", &Variables::Visuals::m_bHealth);
+                    Checkbox("Names", &Variables::Visuals::m_bNames);
+                    Checkbox("Skeleton", &Variables::Visuals::m_bSkeleton);
+                    ImGui::Spacing();
+                    EspColor("Box Color", Esp::Colors::m_fBox);
+                    EspColor("Line Color", Esp::Colors::m_fLine);
+                    EspColor("Chams Color", Esp::Colors::m_fChams);
+                    EspColor("Skeleton Color", Esp::Colors::m_fSkeleton);
                 }
                 EndChildPanel();
 
@@ -290,8 +323,11 @@ void Backend::DrawImGui(ID3D11DeviceContext* context, ID3D11RenderTargetView* ta
                     Checkbox("Aimbot", &Variables::Aim::m_bAimbot);
                     Checkbox("Silent Aim", &Variables::Aim::m_bSilentAim);
                     Checkbox("Triggerbot", &Variables::Aim::m_bTriggerbot);
+                    Checkbox("Team Check", &Variables::Aim::m_bTeamCheck);
+                    Checkbox("Visible Check", &Variables::Aim::m_bVisibleCheck);
                     Checkbox("Draw FOV Circle", &Variables::Aim::m_bDrawFov);
                     SliderInt("Aimbot FOV", &Variables::Aim::m_iFov, 10, 500);
+                    EspColor("Fov Color", Esp::Colors::m_fFov);
                     SliderInt("Smoothness", &Variables::Aim::m_iSmooth, 1, 100);
                     KeyBind("Aim Key", &Variables::Aim::m_iKey);
                 }
@@ -321,7 +357,7 @@ void Backend::DrawImGui(ID3D11DeviceContext* context, ID3D11RenderTargetView* ta
             case 3:
                 BeginChildPanel("##about", ICON_FA_CIRCLE_QUESTION, "ABOUT", p1, ImVec2(panelW, panelH));
                 {
-                    Text("Kees Menu v1.0");
+                    Text("Kees Menu v1.3");
                     ImGui::Spacing();
                 }
                 EndChildPanel();
@@ -348,18 +384,17 @@ void Backend::DrawImGui(ID3D11DeviceContext* context, ID3D11RenderTargetView* ta
         ImGui::PopStyleVar(4);
     }
 
-    // ESP: draws every frame, also while the menu is closed. Only reads numbers stored by Esp::Collect.
     Esp::Draw();
+    ReleaseStaleTrigger();
 
-    // FOV circle (add aim logic later)
     if (Variables::Aim::m_bDrawFov && (Variables::Aim::m_bAimbot || Variables::Aim::m_bSilentAim))
     {
         ImVec2 disp = ImGui::GetIO().DisplaySize;
         ImVec2 center(disp.x * 0.5f, disp.y * 0.5f);
         float radius = (float)Variables::Aim::m_iFov;
         ImDrawList* fovDl = ImGui::GetBackgroundDrawList();
-        fovDl->AddCircle(center, radius,
-            ImGui::GetColorU32(ImVec4(ThemeColor.x, ThemeColor.y, ThemeColor.z, 0.9f)), 128, 1.5f);
+        const float* fc = Esp::Colors::m_fFov;
+        fovDl->AddCircle(center, radius, ImGui::ColorConvertFloat4ToU32(ImVec4(fc[0], fc[1], fc[2], fc[3])), 128, 1.5f);
     }
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 6.f);

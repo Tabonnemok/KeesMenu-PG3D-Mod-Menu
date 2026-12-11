@@ -1,0 +1,106 @@
+﻿C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v170\Microsoft.CppBuild.targets(523,5): warning MSB8004: Intermediate Directory does not end with a trailing slash.  This build instance will add the slash as it is required to allow proper evaluation of the Intermediate Directory.
+C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Microsoft\VC\v170\Microsoft.CppBuild.targets(524,5): warning MSB8004: Output Directory does not end with a trailing slash.  This build instance will add the slash as it is required to allow proper evaluation of the Output Directory.
+  imgui.cpp
+C:\Users\nostr\OneDrive\Desktop\Nova-ReCode-main\Dependencies\Shared\ImGui\imgui.cpp(6173,85): warning C4244: 'argument': conversion from 'int' to 'float', possible loss of data
+  imgui_draw.cpp
+  imgui_tables.cpp
+  imgui_widgets.cpp
+  imgui_impl_dx11.cpp
+  imgui_impl_win32.cpp
+  api-function.cpp
+  vm-functions.cpp
+  ExceptionBase.cpp
+  Main.cpp
+  ClassMapping.cpp
+  CommonCShrap.cpp
+  Dumper.cpp
+  Class.cpp
+  Domain.cpp
+  FieldInfo.cpp
+  Image.cpp
+  MethodInfo.cpp
+  PatternStructs.cpp
+  Object.cpp
+  Generating Code...
+  Compiling...
+  String.cpp
+  Type.cpp
+  Logger.cpp
+  Cheat.cpp
+  Backend.cpp
+C:\Users\nostr\OneDrive\Desktop\Nova-ReCode-main\Cheat\Menu\Snowflake.hpp(23,51): warning C4244: 'argument': conversion from 'int' to 'float', possible loss of data
+  (compiling source file 'Backend/Backend.cpp')
+  
+C:\Users\nostr\OneDrive\Desktop\Nova-ReCode-main\Cheat\Menu\Snowflake.hpp(23,27): warning C4244: 'argument': conversion from 'int' to 'float', possible loss of data
+  (compiling source file 'Backend/Backend.cpp')
+  
+C:\Users\nostr\OneDrive\Desktop\Nova-ReCode-main\Cheat\Menu\Snowflake.hpp(55,51): warning C4244: 'argument': conversion from 'int' to 'float', possible loss of data
+  (compiling source file 'Backend/Backend.cpp')
+  
+C:\Users\nostr\OneDrive\Desktop\Nova-ReCode-main\Cheat\Menu\Snowflake.hpp(55,27): warning C4244: 'argument': conversion from 'int' to 'float', possible loss of data
+  (compiling source file 'Backend/Backend.cpp')
+  
+C:\Users\nostr\OneDrive\Desktop\Nova-ReCode-main\Cheat\Menu\Snowflake.hpp(99,22): warning C4244: '=': conversion from 'int' to 'float', possible loss of data
+  (compiling source file 'Backend/Backend.cpp')
+  
+C:\Users\nostr\OneDrive\Desktop\Nova-ReCode-main\Cheat\Menu\Snowflake.hpp(124,22): warning C4244: '=': conversion from 'int' to 'float', possible loss of data
+  (compiling source file 'Backend/Backend.cpp')
+  
+  AdderLists.cpp
+  OfferItemDumper.cpp
+  SlotsHelper.cpp
+  Extras.cpp
+  Gameplay.cpp
+C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.44.35207\include\xutility(4813,18): warning C4244: '=': conversion from 'wchar_t' to 'char', possible loss of data
+  (compiling source file 'Game/Gameplay.cpp')
+      C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.44.35207\include\xutility(4813,18):
+      the template instantiation context (the oldest one first) is
+          C:\Users\nostr\OneDrive\Desktop\Nova-ReCode-main\Cheat\Game\Gameplay.cpp(450,26):
+          see reference to function template instantiation 'std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string<std::_String_iterator<std::_String_val<std::_Simple_types<_Elem>>>,0>(_Iter,_Iter,const _Alloc &)' being compiled
+          with
+          [
+              _Elem=wchar_t,
+              _Iter=std::_String_iterator<std::_String_val<std::_Simple_types<wchar_t>>>,
+              _Alloc=std::allocator<char>
+          ]
+              C:\Users\nostr\OneDrive\Desktop\Nova-ReCode-main\Cheat\Game\Gameplay.cpp(450,26):
+              see the first reference to 'std::basic_string<char,std::char_traits<char>,std::allocator<char>>::basic_string' in 'Gameplay::System_String::Concat'
+          C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.44.35207\include\xstring(812,17):
+          see reference to function template instantiation 'void std::basic_string<char,std::char_traits<char>,std::allocator<char>>::_Construct_from_iter<wchar_t*,wchar_t*,_Size_type>(_Iter,const _Sent,_Size)' being compiled
+          with
+          [
+              _Size_type=unsigned __int64,
+              _Iter=wchar_t *,
+              _Sent=wchar_t *,
+              _Size=unsigned __int64
+          ]
+          C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.44.35207\include\xstring(968,18):
+          see reference to function template instantiation '_OutIt *std::_Copy_n_unchecked4<wchar_t*,_Size,char*>(_InIt,_SizeTy,_OutIt)' being compiled
+          with
+          [
+              _OutIt=char *,
+              _Size=unsigned __int64,
+              _InIt=wchar_t *,
+              _SizeTy=unsigned __int64
+          ]
+  
+  Lists.cpp
+  Patterns.cpp
+  Login.cpp
+  Pointers.cpp
+  Commands.cpp
+  DllMain.cpp
+  WSHelpers.cpp
+  Global.cpp
+  PointerWrapper.cpp
+  Hooks.cpp
+  Generating Code...
+  Compiling...
+  Il2CppHelper.cpp
+  Utils.cpp
+  Variables.cpp
+  WebSocket.cpp
+  Generating Code...
+     Creating library C:\Users\nostr\OneDrive\Desktop\Nova-ReCode-main\Build\Debug\Nova Client-Debug.lib and object C:\Users\nostr\OneDrive\Desktop\Nova-ReCode-main\Build\Debug\Nova Client-Debug.exp
+LINK : warning LNK4098: defaultlib 'LIBCMTD' conflicts with use of other libs; use /NODEFAULTLIB:library
+  Cheat.vcxproj -> C:\Users\nostr\OneDrive\Desktop\Nova-ReCode-main\Build\Debug\Nova Client-Debug.dll

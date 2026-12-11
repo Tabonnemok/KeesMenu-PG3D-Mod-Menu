@@ -99,7 +99,12 @@ namespace Variables
 		bool m_bInfiniteAmmo = false;
 		bool m_bInfiniteJetpack = false;
 		bool m_bGodmode = false;
-		bool m_bBigHead = false;
+		bool m_bSuperSpeed = false;
+		float m_fSuperSpeedMultiplier = 1.5f;
+		bool m_bSuperJump = false;
+		float m_fSuperJumpMultiplier = 1.0f;
+		bool  m_bInfiniteJump = false;
+		float m_fInfiniteJumpForce = 4.0f;
 
 #pragma endregion
 	}
@@ -110,6 +115,9 @@ namespace Variables
 		bool m_bLines = false;
 		bool m_bChams = false;
 		bool m_bTeamCheck = false;
+		bool m_bHealth = false;
+		bool m_bNames = false;
+		bool m_bSkeleton = false;
 	}
 
 	namespace Aim
@@ -118,6 +126,7 @@ namespace Variables
 		bool m_bSilentAim = false;
 		bool m_bTeamCheck = false;
 		bool m_bDrawFov = true;
+		bool m_bVisibleCheck = false;
 		int m_iFov = 120;
 		int m_iSmooth = 10;
 		int m_iKey = 0x02;      // VK_RBUTTON, same as your current behavior

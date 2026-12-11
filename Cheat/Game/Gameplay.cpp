@@ -108,11 +108,11 @@ namespace Gameplay
 	// left mouse button for a moment. The clicking itself happens in Step(), once per frame, from my own player's Update.
 	namespace Triggerbot
 	{
-		void(*SetColor_o)(void*, Esp::Unity::Color, void*) = nullptr;
-		inline ULONGLONG g_until = 0;
-		inline bool g_down = false;
+		inline void(*SetColor_o)(void*, Esp::Unity::Color, void*) = nullptr;
+		inline std::atomic<ULONGLONG> g_until{ 0 };
+		inline std::atomic<bool> g_down{ false };
 
-		void SetCrosshairColor(void* self, Esp::Unity::Color c, void* mi)
+		inline void SetCrosshairColor(void* self, Esp::Unity::Color c, void* mi)
 		{
 			if (Variables::Aim::m_bTriggerbot)
 			{
@@ -126,20 +126,122 @@ namespace Gameplay
 			SetColor_o(self, c, mi);
 		}
 
-		void Step()
+		inline void Step()
 		{
 			const bool want = Variables::Aim::m_bTriggerbot
-				&& GetTickCount64() < g_until
+				&& GetTickCount64() < g_until.load()
 				&& !Esp::g_menuOpen.load()
 				&& Aim::GameHasFocus();
 
-			if (want && !g_down) { mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0); g_down = true; }
-			else if (!want && g_down) { mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0); g_down = false; }
+			if (want && !g_down.load()) { mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0); g_down = true; }
+			else if (!want && g_down.exchange(false)) mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
 		}
 
-		void Init()
+		// Called from the render hook, so the button is released even when my player's Update stops.
+		inline void ReleaseIfStale()
+		{
+			// 100 ms past the hold window means Step() should have released already.
+			if (GetTickCount64() >= g_until.load() + 100 && g_down.exchange(false))
+				mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0);
+		}
+
+		inline void Init()
 		{
 			MakeAHookHerePls("AimCrosshairController", "SetCrosshairColor", SetCrosshairColor, (LPVOID*)&SetColor_o);
+		}
+	}
+	extern "C" void ReleaseStaleTrigger() { Triggerbot::ReleaseIfStale(); }
+
+	// ------------------------------------------------------------------------------------------------
+	// Movement: superspeed, superjump, infinite jump. All three live on FirstPersonControlSharp, reached
+	// the same way infinite jetpack already reaches it -- through WeaponSounds's FirstPersonControlSharp
+	// field, validated against g_local via _moveC. The caller (WeaponSounds::Update) resolves and
+	// validates fpc once; Step() just uses it.
+	// ------------------------------------------------------------------------------------------------
+	namespace Movement
+	{
+		// CharacterController is a plain UnityEngine component (UnityEngine.PhysicsModule), not
+		// obfuscated -- its methods resolve by name like anything else in Esp::Unity, no offsets needed
+		// for the methods themselves, only for the field that holds the instance.
+		inline Esp::Unity::Method s_ccMove;
+		inline bool s_ccTried = false;
+
+		inline void ResolveCharacterControllerApi()
+		{
+			if (s_ccTried) return;
+			s_ccTried = true;
+			void* ccClass = Esp::Unity::FindClass("UnityEngine.PhysicsModule", "UnityEngine", "CharacterController");
+			if (!ccClass)
+			{
+				Logger::Info("Movement: UnityEngine.CharacterController class not found, infinite jump unavailable");
+				return;
+			}
+			s_ccMove = Esp::Unity::FindMethod(ccClass, "Move", 1);
+			if (!s_ccMove.fn)
+				Logger::Info("Movement: CharacterController.Move not found, infinite jump unavailable");
+		}
+
+		// fpc is the local player's FirstPersonControlSharp, already resolved and validated by the caller.
+		// Runs every WeaponSounds::Update, i.e. every rendered frame while I hold a weapon.
+		inline void Step(void* fpc)
+		{
+			static uint32_t ccOff = FindFieldOffsetByTypeName("FirstPersonControlSharp", "CharacterController");
+
+			// Superspeed: confirmed public property, resolved by name -- same technique as any other
+			// FindMethod call in this codebase, no offset involved.
+			if (Variables::Gameplay::m_bSuperSpeed)
+			{
+				static Esp::Unity::Method setSpeed;
+				static bool tried = false;
+				if (!tried)
+				{
+					tried = true;
+					void* fpcClass = Esp::Unity::FindClass("Assembly-CSharp", "", "FirstPersonControlSharp");
+					setSpeed = Esp::Unity::FindMethod(fpcClass, "set_MoveSpeedMultiplier", 1);
+					if (!setSpeed.fn)
+						Logger::Info("Movement: FirstPersonControlSharp.set_MoveSpeedMultiplier not found, superspeed unavailable");
+				}
+				if (setSpeed.fn)
+					((void(*)(void*, float, void*))setSpeed.fn)(fpc, Variables::Gameplay::m_fSuperSpeedMultiplier, setSpeed.mi);
+			}
+
+			// Superjump: confirmed field, written directly. UNCALIBRATED above 1.0 -- there's no confirmed
+			// ceiling on this multiplier in the dump, and it hasn't been tested live past the default.
+			if (Variables::Gameplay::m_bSuperJump)
+			{
+				static uint64_t jumpMulOff = GET_FIELDOFFSET("FirstPersonControlSharp", "jumpUpMultiplier");
+				if (jumpMulOff)
+					*reinterpret_cast<float*>((uint64_t)fpc + jumpMulOff) = Variables::Gameplay::m_fSuperJumpMultiplier;
+			}
+
+			// Infinite jump: bypasses the game's own jump state entirely -- isDoubleJump is a real double
+			// jump, not an unlimited one, and this build's isGrounded getters belong to unrelated classes
+			// (ThirdPersonAnimationWrapper, a separate UnityEngine wrapper), not to this CharacterController.
+			// Instead of reading any of that, this calls CharacterController.Move() with an upward vector
+			// on every fresh press of the jump key, same idea as a Roblox velocity-injection jump: the
+			// engine's own jump counter and grounded check never get consulted, so there's nothing for
+			// either to block.
+			// UNCALIBRATED: m_fInfiniteJumpForce is a raw Move() displacement per press, in world units,
+			// not a velocity -- there's no confirmed jump-velocity constant in the dump to match it to.
+			if (Variables::Gameplay::m_bInfiniteJump)
+			{
+				ResolveCharacterControllerApi();
+				if (s_ccMove.fn && ccOff)
+				{
+					void* cc = *reinterpret_cast<void**>((uint64_t)fpc + ccOff);
+					if (cc)
+					{
+						static bool keyWasDown = false;
+						const bool keyDown = (GetAsyncKeyState(VK_SPACE) & 0x8000) != 0;
+						if (keyDown && !keyWasDown)
+						{
+							IL2CPP::Vector3 up{ 0.0f, Variables::Gameplay::m_fInfiniteJumpForce, 0.0f };
+							((int32_t(*)(void*, IL2CPP::Vector3, void*))s_ccMove.fn)(cc, up, s_ccMove.mi);
+						}
+						keyWasDown = keyDown;
+					}
+				}
+			}
 		}
 	}
 
@@ -215,8 +317,6 @@ namespace Gameplay
 				static uint64_t bazookaOff = GET_FIELDOFFSET("WeaponSounds", "bazooka");
 				static uint64_t isShotGunOff = GET_FIELDOFFSET("WeaponSounds", "isShotGun");
 				static uint64_t bulletExplodeOff = GET_FIELDOFFSET("WeaponSounds", "bulletExplode");
-				static uint64_t bigHeadOff = GET_FIELDOFFSET("WeaponSounds", "isHeadMagnifier");
-				static uint64_t bigHeadTimeOff = GET_FIELDOFFSET("WeaponSounds", "headMagnifierTime");
 				static uint64_t shootDelayOff = GET_FIELDOFFSET("WeaponSounds", "shootDelay");
 				static uint64_t bulletDelayOff = GET_FIELDOFFSET("WeaponSounds", "bulletDelay");
 
@@ -224,28 +324,33 @@ namespace Gameplay
 				if (Variables::Gameplay::m_bBazooka)          WriteField<bool>(instance, bazookaOff, true);
 				if (Variables::Gameplay::m_bShotgun)          WriteField<bool>(instance, isShotGunOff, true);
 				if (Variables::Gameplay::m_bExplodingBullets) WriteField<bool>(instance, bulletExplodeOff, true);
-				if (Variables::Gameplay::m_bBigHead)
-				{
-					WriteField<bool>(instance, bigHeadOff, true);
-					WriteField<float>(instance, bigHeadTimeOff, 999999.0f);
-				}
-     
 
-				// Infinite jetpack (EXPERIMENTAL): zero the jetpack duration modifier on MY player's controller.
-				if (Variables::Gameplay::m_bInfiniteJetpack)
+				// FirstPersonControlSharp chain, shared by infinite jetpack, superspeed, superjump, infinite
+				// jump. Resolved and validated once per call; every feature below is a no-op if fpc doesn't
+				// resolve to MY player this frame.
+				if (Variables::Gameplay::m_bInfiniteJetpack || Variables::Gameplay::m_bSuperSpeed ||
+					Variables::Gameplay::m_bSuperJump || Variables::Gameplay::m_bInfiniteJump)
 				{
 					static uint32_t fpcOff = FindFieldOffsetByTypeName("WeaponSounds", "FirstPersonControlSharp");
 					static uint64_t moveCOff = GET_FIELDOFFSET("FirstPersonControlSharp", "_moveC");
-					static uint64_t jetpackModOff = GET_FIELDOFFSET("FirstPersonControlSharp", "jetpackUsingDurationModifier");
 
-					if (fpcOff && moveCOff && jetpackModOff)
+					if (fpcOff && moveCOff)
 					{
 						void* fpc = *reinterpret_cast<void**>((uint64_t)instance + fpcOff);
 						if (fpc)
 						{
 							void* moveC = *reinterpret_cast<void**>((uint64_t)fpc + moveCOff);
 							if (moveC && moveC == (void*)Esp::Team::g_local)   // only my own player
-								*reinterpret_cast<float*>((uint64_t)fpc + jetpackModOff) = 0.0f;
+							{
+								if (Variables::Gameplay::m_bInfiniteJetpack)
+								{
+									static uint64_t jetpackModOff = GET_FIELDOFFSET("FirstPersonControlSharp", "jetpackUsingDurationModifier");
+									if (jetpackModOff)
+										*reinterpret_cast<float*>((uint64_t)fpc + jetpackModOff) = 0.0f;
+								}
+
+								Movement::Step(fpc);
+							}
 						}
 					}
 				}
